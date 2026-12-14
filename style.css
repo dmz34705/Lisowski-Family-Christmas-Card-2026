@@ -328,3 +328,11 @@ body[data-page=final] .year{text-shadow:0 1px 4px #00151c,0 0 9px #00151c}
  #final p{display:none}
  #final #replay{margin-top:18px}
 }
+
+/* Two photographs in Zach’s greeting, always visible together. */
+dialog.zach #photos{grid-template-rows:1fr 1.1fr}
+dialog.zach img.zach{object-position:50% 9%}
+dialog.zach img.zach-christmas{object-position:46% 42%}
+@media(max-width:760px){
+ dialog.zach #photos{grid-template-rows:1fr;grid-template-columns:.86fr 1.14fr;height:min(62vw,300px);gap:4px}
+}

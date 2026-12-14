@@ -96,7 +96,8 @@ notes.forEach((note, i) => {
   $(cat ? '#gifts' : '#ornaments').append(button);
 });
 $('#family-print').append(photo(['family','The Lisowski family together in the driveway with their cars']));
-const portraits = notes.flatMap(note => note.photos);
+// Keep the eight closing prints independent of extra greeting photos.
+const portraits = notes.flatMap(note => note.id === 'anniversary' ? note.photos : note.photos.slice(0, 1));
 for (const [side, order] of [['left',[0,1,2,3]], ['right',[4,5,6,7]]]) {
   for (const i of order) $('#' + side + '-prints').append(photo(portraits[i]));
 }

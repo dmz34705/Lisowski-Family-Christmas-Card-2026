@@ -2,7 +2,10 @@ window.CARD_CONTENT = [
   {
     id: 'zach', name: 'Zach', title: 'From beneath the waves',
     message: 'One of my favorite things about diving is how quiet the world gets. I hope you find a little of that stillness this Christmas, and a new adventure waiting for you in the year ahead.',
-    photos: [['zach', 'Zach in his scuba gear']]
+    photos: [
+      ['zach', 'Zach in his scuba gear'],
+      ['zach-christmas', 'Zach and his companion beside a decorated Christmas tree and Santa’s red car']
+    ]
   },
   {
     id: 'kristyn', name: 'Kristyn & Alex', title: 'Stitched with love',
