@@ -1,115 +1,234 @@
-const $ = s => document.querySelector(s);
-const content = window.CARD_CONTENT;
-const visited = new Set();
-let catActive = false, transitioning = false;
-const doorNames = ['star', 'bell', 'snowflake'];
-let active = 0, started = false, soundOn = false, audio, finaleTimer;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ns = 'http://www.w3.org/2000/svg';
-for(let i=0;i<65;i++){
- const flake=document.createElementNS(ns,'circle');
- flake.setAttribute('cx',210+((i*137)%580));flake.setAttribute('cy',45+((i*83)%500));flake.setAttribute('r',i%4===0?2:1.2);flake.setAttribute('fill','#edf2df');flake.classList.add('flake');flake.style.setProperty('--duration',`${8+i%9}s`);flake.style.setProperty('--delay',`-${i%17}s`);$('#flakes').append(flake);
+const $ = selector => document.querySelector(selector);
+const notes = window.CARD_CONTENT;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const opened = new Set();
+const dialog = $('dialog');
+let audio, clip, sound = false, chosenSound = false;
+
+function setSound(value) {
+  sound = value;
+  $('#sound').setAttribute('aria-pressed', String(value));
+  $('#sound span').textContent = value ? 'Sound on' : 'Sound off';
+  if (!value) {
+    clip?.pause();
+    audio?.suspend();
+  } else audio?.resume();
 }
-const strands=[[[614,332],[632,339],[651,343],[670,339],[683,334]],[[596,389],[618,400],[642,406],[665,405],[689,397],[703,390]],[[579,456],[600,467],[623,474],[647,477],[671,474],[696,466],[720,456]]];
-strands.forEach((points,group)=>points.forEach(([x,y])=>{const b=document.createElementNS(ns,'circle');b.setAttribute('cx',x);b.setAttribute('cy',y);b.setAttribute('r','4');b.classList.add('bulb');b.dataset.group=group;$('#bulbs').append(b)}));
-function chime(notes=[523.25,659.25,783.99]){if(!soundOn)return;audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();notes.forEach((freq,i)=>{const oscillator=audio.createOscillator(),gain=audio.createGain();oscillator.type='sine';oscillator.frequency.value=freq;gain.gain.setValueAtTime(0,audio.currentTime+i*.16);gain.gain.linearRampToValueAtTime(.07,audio.currentTime+i*.16+.02);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+i*.16+1);oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(audio.currentTime+i*.16);oscillator.stop(audio.currentTime+i*.16+1.1)})}
-$('#sound').onclick=()=>{soundOn=!soundOn;$('#sound').setAttribute('aria-pressed',soundOn);$('#sound span').textContent=soundOn?'Sound on':'Sound off';if(!soundOn)stopCatSound();chime([659.25,783.99])};
-$('#begin').onclick=()=>{started=true;$('#begin').hidden=true;$('#doors').inert=false;$('#cat-gifts').inert=false;soundOn=true;$('#sound').setAttribute('aria-pressed','true');$('#sound span').textContent='Sound on';$('#progress').hidden=false;updateGuidance();chime();$('.door').focus()};
-function updateGuidance(){
- const next = content.stories.findIndex((_,i)=>!visited.has(i));
- document.querySelectorAll('.door').forEach((door,i)=>door.classList.toggle('suggested',i===next));
- $('#next-door').hidden=next===-1;
- if(next===-1)return;
- $('#instruction').textContent='Tap a star, bell, or snowflake door to open a greeting.';
- $('#status').textContent=visited.size===0?'Each greeting adds a little light to our tree.':`${visited.size} of 3 greetings opened. ${visited.size===1?'Two more doors to discover.':'One last door to discover.'}`;
- $('#next-door').textContent=visited.size===0?'Open the first door →':visited.size===1?'Open the next door →':'Open the last door →';
+function bells(pitches) {
+  if (!sound || !window.AudioContext) return;
+  audio ||= new AudioContext();
+  audio.resume();
+  pitches.forEach((pitch, i) => {
+    const time = audio.currentTime + i * .19;
+    const voice = audio.createOscillator(), gain = audio.createGain();
+    voice.frequency.value = pitch;
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(.055, time + .015);
+    gain.gain.exponentialRampToValueAtTime(.0001, time + 1.65);
+    voice.connect(gain).connect(audio.destination);
+    voice.start(time);
+    voice.stop(time + 1.7);
+  });
 }
-$('#next-door').onclick=()=>{const next=content.stories.findIndex((_,i)=>!visited.has(i));if(next!==-1)openStory(next)};
-function openStory(index, isCat=false){clearTimeout(finaleTimer);catActive=isCat;active=index;const story=isCat?content.cats[index]:content.stories[index];const portrait=$('#portrait');portrait.className=`portrait ${story.theme}`;portrait.replaceChildren();if(story.image){const img=document.createElement('img');img.src=story.image;img.alt=story.photoLabel;portrait.append(img)}else{for(const [className,text] of [['symbol',story.symbol],['caption',story.caption],['photo-label',`${story.photoLabel} · photo placeholder`]]){const el=document.createElement('span');el.className=className;el.textContent=text;portrait.append(el)}}$('#story-kicker').textContent=story.kicker;$('#story-title').textContent=story.title;$('#story-message').textContent=story.message;$('.reading-hint').textContent=isCat?'A little extra Christmas cheer, just for you.':'When you’re ready, light the tree to continue.';$('#light').textContent=isCat?'Back to the Christmas magic':visited.has(index)?'Back to our Christmas globe':'Light the tree & continue ✧';$('#story-dialog').showModal();if(!isCat)chime([392,523.25])}
-document.querySelectorAll('.door').forEach(button=>button.onclick=()=>openStory(Number(button.dataset.story)));
-const giftButtons=[...document.querySelectorAll('.cat-gift')];
-let giftEncouragementTimer, giftWaitingSeconds=0;
-let catClip, catVoice, lastMeow=-Infinity, hintTimer, hideHintTimer, nextHint=0;
-function stopGiftEncouragement(){
- clearInterval(giftEncouragementTimer);giftEncouragementTimer=undefined;giftWaitingSeconds=0;
- giftButtons.forEach(button=>delete button.dataset.excitement);
+$('#sound').onclick = () => {
+  chosenSound = true;
+  setSound(!sound);
+  bells([660, 880]);
+};
+
+function page(id) {
+  stopPrompts();
+
+  for (const section of document.querySelectorAll('.page')) section.hidden = section.id !== id;
+  document.body.dataset.page = id;
+  window.scrollTo(0, 0);
+  $('#' + id + ' h2')?.focus({preventScroll:true});
 }
-function updateGiftEncouragement(){
- const unopened=giftButtons.filter(button=>!button.classList.contains('discovered'));
- if(!unopened.length){stopGiftEncouragement();return;}
- const level=giftWaitingSeconds>=18?3:giftWaitingSeconds>=8?2:1;
- giftButtons.forEach(button=>{if(button.classList.contains('discovered'))delete button.dataset.excitement;else button.dataset.excitement=String(level)});
+$('#begin').onclick = () => {
+  if (!chosenSound) setSound(true);
+  bells([523, 659, 784, 1046]);
+  page('inside');
+  progress();
+};
+const icons = [
+  '<path d="M5 33q6-6 12 0t12 0t12 0t12 0M5 42q6-6 12 0t12 0t12 0t12 0M17 22a12 12 0 0 1 24 0M29 2v4M10 10l4 4m30 0 4-4"/>',
+  '<path d="M29 48 9 28C-5 10 18-1 29 15 40-1 63 10 49 28Z M12 23l9 9 16-16M20 19l6 6M29 34l15-15M36 34l10-10"/>',
+  '<text x="29" y="39" text-anchor="middle" fill="currentColor" stroke="none" font-size="42" font-family="SerifCard, Georgia">40</text>'
+];
+function photo([file, alt]) {
+  const image = new Image();
+  image.src = 'assets/' + file + '.jpg';
+  image.alt = alt;
+  image.className = file;
+  return image;
 }
-function startGiftEncouragement(){
- if(giftEncouragementTimer!==undefined)return;
- if(giftButtons.every(button=>button.classList.contains('discovered')))return;
- updateGiftEncouragement();
- giftEncouragementTimer=setInterval(()=>{
-  if(document.hidden||$('#story-dialog').open||transitioning||$('.experience').hidden)return;
-  giftWaitingSeconds=Math.min(18,giftWaitingSeconds+1);updateGiftEncouragement();
- },1000);
-}
-function stopCatSound(){if(catClip){catClip.pause();catClip=null;}if(catVoice){try{catVoice.stop()}catch{}catVoice=null;}}
-function placeholderMeow(index){
- audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();
- const voice=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
- const now=audio.currentTime,pitch=index===0?540:680;
- voice.type='sawtooth';voice.frequency.setValueAtTime(pitch*.72,now);voice.frequency.exponentialRampToValueAtTime(pitch,now+.13);voice.frequency.exponentialRampToValueAtTime(pitch*.82,now+.35);voice.frequency.exponentialRampToValueAtTime(pitch*.48,now+.75);
- filter.type='lowpass';filter.Q.value=3;filter.frequency.setValueAtTime(1800,now);filter.frequency.exponentialRampToValueAtTime(550,now+.75);
- gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.035,now+.07);gain.gain.exponentialRampToValueAtTime(.001,now+.8);
- voice.connect(filter);filter.connect(gain);gain.connect(audio.destination);voice.start(now);voice.stop(now+.82);catVoice=voice;
- voice.onended=()=>{voice.disconnect();filter.disconnect();gain.disconnect();if(catVoice===voice)catVoice=null;};
-}
-function meow(index){
- if(!soundOn||document.hidden||transitioning||performance.now()-lastMeow<1600)return;
- lastMeow=performance.now();stopCatSound();
- const source=content.cats[index].sound;
- if(source){const clip=new Audio(source);catClip=clip;clip.volume=.5;clip.play().catch(()=>{if(soundOn&&catClip===clip)placeholderMeow(index)});}
- else placeholderMeow(index);
-}
-function showCatHint(button){
- clearTimeout(hideHintTimer);giftButtons.forEach(gift=>gift.classList.remove('hinting'));
- button.classList.add('hinting');hideHintTimer=setTimeout(()=>button.classList.remove('hinting'),2000);
-}
-function scheduleCatHint(){
- clearTimeout(hintTimer);
- hintTimer=setTimeout(()=>{
-  if(started&&!document.hidden&&!$('.experience').hidden&&!$('#story-dialog').open&&!transitioning){const unopened=giftButtons.filter(button=>!button.classList.contains('discovered'));if(unopened.length){showCatHint(unopened[nextHint%unopened.length]);nextHint++;}}
-  scheduleCatHint();
- },5500+Math.random()*6500);
-}
-scheduleCatHint();
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCatSound()});
-giftButtons.forEach(button=>{
- const index=Number(button.dataset.cat);
- button.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'){showCatHint(button);meow(index)}});
- button.addEventListener('focus',()=>showCatHint(button));
- button.onclick=()=>{button.classList.add('discovered');delete button.dataset.excitement;if(visited.size===3)updateGiftEncouragement();meow(index);openStory(index,true)};
+notes.forEach((note, i) => {
+  const cat = i >= 3;
+  const button = document.createElement('button');
+  button.className = 'keepsake ' + note.id;
+  const decoration = cat
+    ? '<span class="box"><i></i></span><span class="hint">meow!</span>'
+    : '<span class="ball"><svg viewBox="0 0 58 54">' + icons[i] + '</svg></span>';
+  button.setAttribute('aria-label', 'Open ' + note.name + (cat ? '’s gift' : '’s ornament'));
+  button.innerHTML = '<span aria-hidden="true" class="art">' + decoration + '</span><span>' + note.name + '</span>';
+  button.onclick = () => {
+    stopPrompts();
+
+    clip?.pause();
+    if (cat && sound) {
+      clip = new Audio('assets/' + note.id + '-meow.m4a');
+      clip.volume = .65;
+      clip.play().catch(() => bells([784, 988]));
+    } else if (!cat) bells([523, 659, 784].slice(0, i+1));
+    dialog.className = note.id;
+    $('#photos').replaceChildren(...note.photos.map(photo));
+    $('#note-title').textContent = note.title;
+    $('#message').textContent = note.message;
+    $('#signature').textContent = note.name;
+    $('#back').textContent = !cat && !opened.has(i) ? 'Light the tree  ✧' : 'Back to the tree';
+    opened.add(i);
+    button.classList.add('opened');
+    button.setAttribute('aria-label', 'Reopen ' + note.name + '’s greeting');
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    promptAfterPause();
+  };
+  $(cat ? '#gifts' : '#ornaments').append(button);
 });
-function addLight(){if(catActive){$('#story-dialog').close();return;}const isNew=!visited.has(active);visited.add(active);document.querySelector(`[data-story="${active}"]`).classList.add('visited');document.querySelector(`[data-story="${active}"]`).setAttribute('aria-label',`Reopen the ${doorNames[active]} door: ${content.stories[active].title}`);document.querySelectorAll('.bulb').forEach(b=>b.classList.toggle('lit',Number(b.dataset.group)<visited.size));document.querySelectorAll('.steps i').forEach((s,i)=>s.classList.toggle('lit',i<visited.size));$('#status').textContent=`${visited.size} of 3 Christmas wishes shared`;if(isNew)chime();$('#story-dialog').close();updateGuidance();if(visited.size===3){$('#world').classList.add('complete');$('#instruction').textContent='A little love from each of us. A little light for you.';$('#status').textContent='Our tree is glowing! Peek at the meowing gifts, or see our Christmas card.';$('#finish').hidden=false;startGiftEncouragement();}}
-function scheduleFinalReveal(){
- clearTimeout(finaleTimer);
- if(visited.size!==3||!giftButtons.every(button=>button.classList.contains('discovered'))||$('#story-dialog').open||$('.experience').hidden||transitioning||document.hidden)return;
- $('#status').textContent='Every wish shared, every surprise found. One last bit of Christmas magic…';
- finaleTimer=setTimeout(()=>{
-  if(!$('#story-dialog').open&&!$('.experience').hidden&&!document.hidden&&!transitioning)showFinal();
- },4000);
+$('#family-print').append(photo(['family','The Lisowski family together in the driveway with their cars']));
+const portraits = notes.flatMap(note => note.photos);
+for (const [side, order] of [['left',[0,1,2,3]], ['right',[4,5,6,7]]]) {
+  for (const i of order) $('#' + side + '-prints').append(photo(portraits[i]));
 }
-// Start the pause only after a greeting closes, including Escape and the close button.
-$('#story-dialog').addEventListener('close',scheduleFinalReveal);
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden)clearTimeout(finaleTimer);else scheduleFinalReveal();
+// Positions in the painting's 900 x 506 coordinate system.
+const strands = [
+  [[267,363,634,394,26],[301,326,599,341,25]],
+  [[328,276,573,293,24],[351,228,553,248,23]],
+  [[370,180,528,196,18],[397,138,500,149,13],[418,98,482,102,11]]
+];
+const groups = strands.map(rows => {
+  const group = document.createElementNS('http://www.w3.org/2000/svg','g');
+  let bulbs = '';
+  for (const [left,y,right,end,sag] of rows) {
+    const steps = Math.round((right-left)/16);
+    bulbs += '<path fill="none" stroke="#b18c4c" stroke-width=".85" d="M'+left+' '+y+' Q'+((left+right)/2)+' '+((y+end)/2+2*sag)+' '+right+' '+end+'"/>';
+    for(let i=0; i<=steps; i++) {
+      const t = i/steps, x = left+(right-left)*t;
+      const h = y+(end-y)*t+4*sag*t*(1-t);
+      bulbs += '<g class="bulb" style="--delay:'+Math.round(500*t)+'ms" transform="translate('+x+' '+h+')"><circle r="16" fill="url(#halo)"/><circle r="2.1" fill="#fffada"/></g>';
+    }
+  }
+  group.innerHTML = bulbs;
+  $('#lights').append(group);
+  return group;
 });
-$('#light').onclick=addLight;
-$('.close').onclick=()=>$('#story-dialog').close();
-$('#story-dialog').addEventListener('click',event=>{if(event.target===$('#story-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close()}});
-const magicStars=$('.magic-stars');
-for(let i=0;i<48;i++){const spark=document.createElement('span');spark.textContent=i%3===0?'✧':'·';spark.style.setProperty('--x',`${(i*37)%100}%`);spark.style.setProperty('--y',`${(i*61)%100}%`);spark.style.setProperty('--spin',`${i*29}deg`);spark.style.setProperty('--delay',`${i%8*.08}s`);magicStars.append(spark)}
-function showFinal(){
- clearTimeout(finaleTimer);if($('#story-dialog').open||transitioning)return;transitioning=true;stopGiftEncouragement();$('.experience').inert=true;
- chime([523.25,659.25,783.99,1046.5]);$('#world').classList.add('enchanted');$('.transition').classList.add('go');
- setTimeout(()=>{$('.experience').hidden=true;$('.experience').inert=false;$('#final').hidden=false;if(content.finalImage&&!$('#card-image img')){const img=document.createElement('img');img.src=content.finalImage;img.alt='The Lisowski family Christmas card';$('#card-image').replaceChildren(img)}$('#final-title').focus();window.scrollTo({top:0,behavior:'instant'})},reduced?0:3100);
- setTimeout(()=>{$('.transition').classList.remove('go');$('#world').classList.remove('enchanted');transitioning=false},reduced?0:4600);
+function progress() {
+  const count = [0,1,2].filter(i => opened.has(i)).length;
+  groups.forEach((group,i) => {
+    if (count > i && !group.classList.contains('lit')) bells(i === 2 ? [784,988,1046,1318] : [659,784]);
+    group.classList.toggle('lit',count > i);
+  });
+  const gifts = opened.size - count;
+  const done = opened.size === notes.length;
+  $('#progress').textContent = count + ' of 3 strands lit · ' + gifts + ' of 3 gifts opened';
+  $('#finish').disabled = !done;
+  $('#inside h2').textContent = count < 3 ? 'Light the tree' : done ? 'Make a wish' : 'Open the gifts';
+  $('#guide').textContent = count < 3 ? 'Tap an ornament to read a wish and light the tree.' :
+    done ? 'Our family card will open in a moment.' : 'Tap each wrapped present beneath the tree.';
+  $('.gift-guide').textContent = done ? 'Tap the star to see it now.' :
+    gifts === 3 ? 'With love from Miller, Bean & Rosie' : 'There’s a little meow in every gift.';
+  promptAfterPause();
 }
-$('#finish').onclick=showFinal;
-$('#replay').onclick=()=>{stopGiftEncouragement();clearTimeout(finaleTimer);visited.clear();document.querySelectorAll('.cat-gift').forEach(el=>el.classList.remove('discovered'));$('#final').hidden=true;$('.experience').hidden=false;$('#world').classList.remove('complete');document.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'));document.querySelectorAll('.door').forEach((el,i)=>{el.classList.remove('visited');el.setAttribute('aria-label',`Open the ${doorNames[i]} door: ${content.stories[i].title}`)});$('#finish').hidden=true;updateGuidance();$('.door').focus();window.scrollTo({top:0,behavior:'instant'})};
+function finale() {
+  page('final');
+  bells([523,659,784,988,1046]);
+}
+$('#finish').onclick = finale;
+$('#close').onclick = $('#back').onclick = () => dialog.close();
+dialog.onclose = progress;
+dialog.onclick = event => {
+  const r = dialog.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+};
+document.onvisibilitychange = () => {
+  if (document.hidden) clip?.pause();
+  promptAfterPause();
+};
+$('#replay').onclick = () => {
+  opened.clear();
+  document.querySelectorAll('.opened').forEach(button => {
+    button.classList.remove('opened');
+    button.setAttribute('aria-label',button.getAttribute('aria-label').replace('Reopen','Open'));
+  });
+  progress();
+  page('cover');
+  $('#begin').focus();
+  promptAfterPause();
+};
+// One cue at a time. Reading a greeting never starts the finale timer.
+let reminder, reveal;
+const pointer = document.createElement('span');
+pointer.className = 'tap-cue';
+pointer.setAttribute('aria-hidden', 'true');
+pointer.innerHTML = '<svg viewBox="0 0 48 52"><circle cx="17" cy="12" r="10" fill="none" stroke="#ffdc91" stroke-width="3"/><path fill="#fff3d5" stroke="#283d3a" stroke-width="2" stroke-linejoin="round" d="M14 30V12a3 3 0 0 1 6 0v12-4a3 3 0 0 1 6 0v5-3a3 3 0 0 1 6 0v5-2a3 3 0 0 1 6 0v10l-5 13H18L6 31q-2-6 4-5Z"/></svg>';
+function stopPrompts() {
+  clearTimeout(reminder);
+  clearTimeout(reveal);
+  pointer.parentElement?.classList.remove('suggested');
+  pointer.remove();
+}
+function promptAfterPause() {
+  stopPrompts();
+  if (document.hidden || !$('#final').hidden) return;
+  const reading = dialog.open;
+  const cover = !$('#cover').hidden;
+  if (!reading && !cover && opened.size === notes.length) {
+    reveal = setTimeout(finale, 4000);
+    return;
+  }
+  reminder = setTimeout(() => {
+    let target;
+    if (reading) {
+      const back = $('#back');
+      target = back.getBoundingClientRect().bottom <= dialog.getBoundingClientRect().bottom ? back : $('#close');
+    } else if (cover) target = $('#begin');
+    else {
+      target = $('.keepsake:not(.opened)');
+      if (!target) return;
+      const titles = ['red ornament','green ornament','gold ornament','red present','green present','pink present'];
+      const idx = notes.findIndex(note => target.classList.contains(note.id));
+      $('#guide').textContent = 'Tap the ' + titles[idx] + ' for a note from ' + notes[idx].name + '.';
+    }
+    target.classList.add('suggested');
+    target.append(pointer);
+  }, reading ? 15000 : 6500);
+}
+promptAfterPause();
+
+// A single transparent layer keeps the snowfall independent of the artwork.
+const canvas = $('#snow'), ctx = canvas.getContext('2d');
+const flakes = Array.from({length:120}, () => ({
+  x:Math.random(), y:Math.random(), depth:.3 + Math.random(), phase:Math.random()*6
+}));
+let frame;
+function snowfall(time) {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for (const f of flakes) {
+    const x = f.x * canvas.width + 13 * Math.sin(time / 3100 + f.phase);
+    const y = (f.y * canvas.height + time * .025 * f.depth) % canvas.height;
+    ctx.fillStyle = 'rgba(255,252,230,' + (.46 * f.depth) + ')';
+    ctx.beginPath();
+    ctx.arc(x,y,1.55*f.depth,0,Math.PI*2);
+    ctx.fill();
+  }
+  if (!reduced.matches) frame = requestAnimationFrame(snowfall);
+}
+function resize() {
+  cancelAnimationFrame(frame);
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+  snowfall(performance.now());
+}
+window.addEventListener('resize',resize);
+reduced.addEventListener('change',resize);
+resize();

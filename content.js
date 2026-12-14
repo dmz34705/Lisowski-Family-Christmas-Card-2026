@@ -1,16 +1,36 @@
-// Replace these sample messages and set image paths when your family photos are ready.
-// Keep images in assets/, e.g. image: 'assets/scuba.jpg'.
-window.CARD_CONTENT = {
-  finalImage: '', // e.g. 'assets/christmas-card.jpg'
-  cats: [
-    { theme: 'miller', sound: 'assets/miller-meow.m4a',
-      kicker: 'A VERY MERRY LITTLE SURPRISE', title: 'Merry Christmas from Miller!', message: 'You found me! Sending a little Christmas cheer, a few extra purrs, and warm wishes for the new year.', image: '', photoLabel: 'Miller’s portrait', symbol: '✧', caption: 'MILLER · A LITTLE CHRISTMAS PURR' },
-    { theme: 'bean', sound: 'assets/bean-meow.m4a',
-      kicker: 'A VERY MERRY LITTLE SURPRISE', title: 'Merry Christmas from Bean!', message: 'A little meow from inside your Christmas card! Wishing you a cozy holiday and a new year full of love.', image: '', photoLabel: 'Bean’s portrait', symbol: '❋', caption: 'BEAN · WRAPPED UP IN LOVE' }
-  ],
-  stories: [
-    { theme: 'ocean', kicker: 'A LITTLE ADVENTURE', title: 'An ocean of Christmas wishes.', message: 'From beneath the waves to home for the holidays, here’s to a world full of wonder. Wishing you a Merry Christmas and a new year filled with adventures, big and small.', image: '', photoLabel: 'Your scuba portrait', symbol: '◉', caption: 'WONDER, ABOVE & BELOW' },
-    { theme: 'craft', kicker: 'A LITTLE COZINESS', title: 'Love in every little stitch.', message: 'Sending you something handmade from the heart: warm wishes, cozy moments, and a Christmas wrapped in love. May the new year bring you plenty of little things to smile about.', image: '', photoLabel: 'Your sister’s crochet portrait', symbol: '❋', caption: 'HANDMADE WITH LOVE' },
-    { theme: 'anniversary', kicker: 'A LIFETIME OF LOVE', title: 'Forty years. Countless memories.', message: 'Celebrating our 40th anniversary reminds us that the greatest gifts are the people we share life with. Thank you for being part of our story. Merry Christmas and a very happy New Year!', image: '', photoLabel: 'Your parents’ anniversary portrait', symbol: '40', caption: 'YEARS OF LOVE' }
-  ]
-};
+window.CARD_CONTENT = [
+  {
+    id: 'zach', name: 'Zach', title: 'From beneath the waves',
+    message: 'One of my favorite things about diving is how quiet the world gets. I hope you find a little of that stillness this Christmas, and a new adventure waiting for you in the year ahead.',
+    photos: [['zach', 'Zach in his scuba gear']]
+  },
+  {
+    id: 'kristyn', name: 'Kristyn & Alex', title: 'Stitched with love',
+    message: 'A little yarn, a warm blanket, and good company make for a pretty perfect winter evening. We’re sending you a big Christmas hug, wrapped up in every stitch.',
+    photos: [['kristyn-and-alex', 'Kristyn and Alex together among autumn flowers']]
+  },
+  {
+    id: 'anniversary', name: 'Tom & Karyn', title: 'Forty years together',
+    message: 'This year we celebrated 40 years of marriage. Looking back at our wedding day, we’re grateful for the life we’ve built and the people who’ve shared it with us. Thank you for being part of our story.',
+    photos: [
+      ['tom-and-karyn', 'Tom and Karyn on their wedding day'],
+      ['anniversary-1', 'The anniversary table with its mauve runner and favors'],
+      ['anniversary-2', 'A little basket wrapped in tulle for the anniversary']
+    ]
+  },
+  {
+    id: 'miller', name: 'Miller', title: 'Peekaboo!',
+    message: 'I found the coziest spot in the house. I’ll save you a seat if you bring the treats. Merry Christmas and a very happy nap year!',
+    photos: [['miller', 'Miller peeking out of the cat tree']]
+  },
+  {
+    id: 'bean', name: 'Bean', title: 'A little Christmas purr',
+    message: 'All I want for Christmas is a sunny patch on the cat tree. And maybe the box your present came in. Sending you a little sunshine, too!',
+    photos: [['bean', 'Bean curled up in a sunny spot']]
+  },
+  {
+    id: 'rosie', name: 'Rosie', title: 'Meet little Rosie',
+    message: 'I’m the newest member of Kristyn’s family. My Christmas wish for you is a warm place to curl up and someone you love to share it with.',
+    photos: [['rosie', 'Rosie wearing a red flower']]
+  }
+];
