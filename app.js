@@ -84,7 +84,7 @@ notes.forEach((note, i) => {
     $('#photos').replaceChildren(...note.photos.map(photo));
     $('#note-title').textContent = note.title;
     $('#message').textContent = note.message;
-    $('#signature').textContent = note.name;
+    $('#signature').textContent = note.signature ?? note.name;
     $('#back').textContent = !cat && !opened.has(i) ? 'Light the tree  ✧' : 'Back to the tree';
     opened.add(i);
     button.classList.add('opened');

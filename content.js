@@ -1,6 +1,6 @@
 window.CARD_CONTENT = [
   {
-    id: 'zach', name: 'Zach', title: 'From beneath the waves',
+    id: 'zach', name: 'Zach', signature: 'Zach and Nina', title: 'From beneath the waves',
     message: 'One of my favorite things about diving is how quiet the world gets. I hope you find a little of that stillness this Christmas, and a new adventure waiting for you in the year ahead.',
     photos: [
       ['zach', 'Zach in his scuba gear'],
